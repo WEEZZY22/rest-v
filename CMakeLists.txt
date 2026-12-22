@@ -28,5 +28,13 @@ if(WIN32)
 else()
     # Linux / macOS: системная SQLite
     find_package(SQLite3 REQUIRED)
-    target_link_libraries(rest_server PRIVATE SQLite3::SQLite3)
+    # Имя импортированной цели зависит от версии CMake: старый модуль
+    # FindSQLite3 (например, в CMake 3.28 из Ubuntu 24.04) создаёт только
+    # SQLite::SQLite3, новый - SQLite3::SQLite3.
+    if(TARGET SQLite3::SQLite3)
+        set(REST_SQLITE_TARGET SQLite3::SQLite3)
+    else()
+        set(REST_SQLITE_TARGET SQLite::SQLite3)
+    endif()
+    target_link_libraries(rest_server PRIVATE ${REST_SQLITE_TARGET})
 endif()
