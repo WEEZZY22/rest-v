@@ -1,0 +1,45 @@
+name: Проверка сборки
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SQLite для Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Настройка CMake
+        run: cmake -S . -B build
+
+      - name: Сборка сервера, тестов и try_reserve
+        run: cmake --build build --config Release
+
+      - name: CTest
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Запросы через try_reserve
+        shell: bash
+        run: |
+          exe=build/try_reserve
+          if [ ! -f "$exe" ]; then exe=build/Release/try_reserve.exe; fi
+          {
+            echo '{"mode":2,"threshold":10,"investments":[{"kind":4,"book":800000,"reserve_old":350000,"est_now":500000,"rise_signs":false}]}'
+            echo ''
+            echo '{"mode":2,"threshold":10,"investments":[{"kind":4,"book":800000,"reserve_old":900000,"est_now":500000,"rise_signs":false}]}'
+            echo ''
+            echo 'exit'
+          } | "$exe" > answers.txt
+          cat answers.txt
+          grep -q '200 {"mode":2,"mode_name":"totals"' answers.txt
+          grep -q 'reserve_old must not exceed book' answers.txt
