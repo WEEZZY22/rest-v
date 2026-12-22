@@ -38,3 +38,22 @@ else()
     endif()
     target_link_libraries(rest_server PRIVATE ${REST_SQLITE_TARGET})
 endif()
+
+# ----------------------------------------------------------------------------
+# Индивидуальное задание: тесты модуля variant_mine.hpp и консоль для проверки
+# ----------------------------------------------------------------------------
+foreach(tool test_variant_mine try_reserve)
+    add_executable(${tool} tests/${tool}.cpp)
+    target_include_directories(${tool} PRIVATE ${CMAKE_SOURCE_DIR})
+    if(MSVC)
+        target_compile_options(${tool} PRIVATE /utf-8)
+    endif()
+endforeach()
+
+# Тесты выполняются сразу после сборки; хотя бы одна ошибка - сборка не прошла.
+add_custom_command(TARGET test_variant_mine POST_BUILD
+    COMMAND $<TARGET_FILE:test_variant_mine>
+    COMMENT "variant_mine: unit tests")
+
+enable_testing()
+add_test(NAME reserve_module COMMAND test_variant_mine)
